@@ -1,0 +1,348 @@
+/* OFFINE FONT SETUP */
+@font-face {
+    font-family: 'Press Start 2P';
+    src: url('PressStart2P-Regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+:root {
+    /* 1. SCALE THE CLOCK HERE */
+    --pixel-size: 12px;
+
+    --pixel-off: rgba(0, 0, 0, 0.1);
+    --pixel-on: #fff;
+    --timer-bg: rgba(40, 40, 40, 0.95);
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    font-family: 'Press Start 2P', cursive, sans-serif;
+    background: linear-gradient(90deg, black 50%, #FFD700 50%);
+    display: flex;
+    flex-direction: row;
+    width: 100vw;
+    overflow: hidden;
+}
+
+/* --- TEAM SECTIONS --- */
+.half-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+h2 {
+    margin: 0;
+    /* 2. SCALE TEAM NAMES */
+    font-size: 3.5rem;
+    text-transform: uppercase;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.score {
+    /* 3. SCALE SCORE NUMBERS */
+    font-size: 12rem;
+    margin: 10px 0;
+    line-height: 1;
+}
+
+/* 顏色同陰影交俾 JS 控制，只加返少少過渡效果 */
+.team-a-style,
+.team-b-style {
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+/* --- BUTTON STYLING --- */
+.score-btn-a {
+    padding: 15px 25px;
+    font-size: 1rem;
+    font-family: 'Press Start 2P', cursive;
+    cursor: pointer;
+    border: 4px solid #FFD700;
+    background: white;
+    color: black;
+    box-shadow: 6px 6px 0px rgba(255, 215, 0, 0.5);
+    margin-top: 20px;
+}
+
+.score-btn-b {
+    padding: 15px 25px;
+    font-size: 1rem;
+    font-family: 'Press Start 2P', cursive;
+    cursor: pointer;
+    border: 4px solid #000;
+    background: white;
+    color: black;
+    box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.5);
+    margin-top: 20px;
+}
+
+.score-btn-a:active {
+    transform: translate(4px, 4px);
+    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
+}
+
+.score-btn-b:active {
+    transform: translate(4px, 4px);
+    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
+}
+
+/* --- CENTER TIMER WRAPPER --- */
+.timer-wrapper {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.timer-container {
+    background: var(--timer-bg);
+    padding: 30px;
+    border: 6px solid #fff;
+    box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+/* --- PIXEL CLOCK CSS --- */
+.clock {
+    display: grid;
+    grid-template-columns: auto auto 20px auto auto;
+    gap: 15px;
+    align-items: center;
+}
+
+.digit {
+    display: grid;
+    grid-template-columns: repeat(3, var(--pixel-size));
+    grid-template-rows: repeat(5, var(--pixel-size));
+    gap: 3px;
+}
+
+.pixel {
+    width: 100%;
+    height: 100%;
+    background-color: var(--pixel-off);
+}
+
+.pixel.active {
+    background-color: var(--pixel-on);
+}
+
+.separator {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+.dot {
+    width: var(--pixel-size);
+    height: var(--pixel-size);
+    background: var(--pixel-on);
+}
+
+.timer-controls {
+    display: flex;
+    gap: 15px;
+}
+
+.timer-btn {
+    padding: 10px 15px;
+    cursor: pointer;
+    border: 3px solid #fff;
+    background: #000;
+    color: white;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.8rem;
+}
+
+.timer-btn:hover {
+    background: #333;
+}
+
+/* --- RESPONSIVE (MOBILE) --- */
+@media (orientation: portrait) {
+    :root {
+        --pixel-size: 8px;
+    }
+
+    body {
+        flex-direction: column;
+    }
+
+    .timer-wrapper {
+        flex: 0 0 auto;
+        margin: 30px 0;
+    }
+
+    h2 {
+        font-size: 2.5rem;
+    }
+
+    .score {
+        font-size: 7rem;
+    }
+
+    .score-btn {
+        padding: 10px;
+        font-size: 0.8rem;
+    }
+}
+
+/* --- PIXEL NUMBER DEFINITIONS --- */
+/* 0 */
+.digit__0 .p1,
+.digit__0 .p2,
+.digit__0 .p3,
+.digit__0 .p4,
+.digit__0 .p6,
+.digit__0 .p7,
+.digit__0 .p9,
+.digit__0 .p10,
+.digit__0 .p12,
+.digit__0 .p13,
+.digit__0 .p14,
+.digit__0 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 1 */
+.digit__1 .p3,
+.digit__1 .p6,
+.digit__1 .p9,
+.digit__1 .p12,
+.digit__1 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 2 */
+.digit__2 .p1,
+.digit__2 .p2,
+.digit__2 .p3,
+.digit__2 .p6,
+.digit__2 .p7,
+.digit__2 .p8,
+.digit__2 .p9,
+.digit__2 .p10,
+.digit__2 .p13,
+.digit__2 .p14,
+.digit__2 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 3 */
+.digit__3 .p1,
+.digit__3 .p2,
+.digit__3 .p3,
+.digit__3 .p6,
+.digit__3 .p7,
+.digit__3 .p8,
+.digit__3 .p9,
+.digit__3 .p12,
+.digit__3 .p13,
+.digit__3 .p14,
+.digit__3 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 4 */
+.digit__4 .p1,
+.digit__4 .p3,
+.digit__4 .p4,
+.digit__4 .p6,
+.digit__4 .p7,
+.digit__4 .p8,
+.digit__4 .p9,
+.digit__4 .p12,
+.digit__4 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 5 */
+.digit__5 .p1,
+.digit__5 .p2,
+.digit__5 .p3,
+.digit__5 .p4,
+.digit__5 .p7,
+.digit__5 .p8,
+.digit__5 .p9,
+.digit__5 .p12,
+.digit__5 .p13,
+.digit__5 .p14,
+.digit__5 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 6 */
+.digit__6 .p1,
+.digit__6 .p2,
+.digit__6 .p3,
+.digit__6 .p4,
+.digit__6 .p7,
+.digit__6 .p8,
+.digit__6 .p9,
+.digit__6 .p10,
+.digit__6 .p12,
+.digit__6 .p13,
+.digit__6 .p14,
+.digit__6 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 7 */
+.digit__7 .p1,
+.digit__7 .p2,
+.digit__7 .p3,
+.digit__7 .p6,
+.digit__7 .p9,
+.digit__7 .p12,
+.digit__7 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 8 */
+.digit__8 .p1,
+.digit__8 .p2,
+.digit__8 .p3,
+.digit__8 .p4,
+.digit__8 .p6,
+.digit__8 .p7,
+.digit__8 .p8,
+.digit__8 .p9,
+.digit__8 .p10,
+.digit__8 .p12,
+.digit__8 .p13,
+.digit__8 .p14,
+.digit__8 .p15 {
+    background-color: var(--pixel-on);
+}
+
+/* 9 */
+.digit__9 .p1,
+.digit__9 .p2,
+.digit__9 .p3,
+.digit__9 .p4,
+.digit__9 .p6,
+.digit__9 .p7,
+.digit__9 .p8,
+.digit__9 .p9,
+.digit__9 .p12,
+.digit__9 .p13,
+.digit__9 .p14,
+.digit__9 .p15 {
+    background-color: var(--pixel-on);
+}

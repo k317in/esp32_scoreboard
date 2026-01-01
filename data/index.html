@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scoreboard</title>
+    <!-- Offline Font Loading -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="half-screen">
+        <div class="team-a-style">
+            <h2 contenteditable="true">HOME</h2>
+            <div class="score" id="scoreA">0</div>
+        </div>
+        <!-- Changing onclick to call sendCommand wrapper -->
+        <button class="score-btn-a" onclick="sendCommand('home_plus')">+1 POINT</button>
+    </div>
+
+    <div class="timer-wrapper">
+        <div class="timer-container">
+            <!-- Connection Status Indicator (Small, absolute or subtle) -->
+            <div id="conn-status"
+                style="width:10px; height:10px; background:red; border-radius:50%; align-self:flex-end; margin-bottom:5px;">
+            </div>
+
+            <div class="clock">
+                <div class="digit" id="min1"></div>
+                <div class="digit" id="min2"></div>
+                <div class="separator">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="digit" id="sec1"></div>
+                <div class="digit" id="sec2"></div>
+            </div>
+
+            <div class="timer-controls">
+                <button class="timer-btn" onclick="sendCommand('toggle_pause')">START/PAUSE</button>
+                <button class="timer-btn" onclick="sendCommand('reset')">RESET</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="half-screen">
+        <div class="team-b-style">
+            <h2 contenteditable="true">AWAY</h2>
+            <div class="score" id="scoreB">0</div>
+        </div>
+        <button class="score-btn-b" onclick="sendCommand('away_plus')">+1 POINT</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
