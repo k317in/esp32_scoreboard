@@ -1,125 +1,123 @@
 #include "DisplayEngine.h"
-#include <Adafruit_GFX.h>
-#include <Fonts/FreeSansBold18pt7b.h>
-#include <Fonts/FreeSansBold9pt7b.h>
-
-// --- DISPLAY SELECTION ---
-// Select the display class matching the panel.
-// GDEY0213B74 (250x122) is common.
-#define GxEPD2_DISPLAY_CLASS GxEPD2_BW<GxEPD2_213_B74, GxEPD2_213_B74::HEIGHT>
-#define GxEPD2_DRIVER_CLASS GxEPD2_213_B74
-
-// Pins - Mapped from GameState.h or defined locally if not in header
-// Re-using defines from GameState.h if available, else hardcode
-#ifndef PIN_EPD_CS
-#define PIN_EPD_CS 5
-#define PIN_EPD_DC 2
-#define PIN_EPD_RST 3
-#define PIN_EPD_BUSY 4
-#endif
-
-GxEPD2_DISPLAY_CLASS display(GxEPD2_DRIVER_CLASS(PIN_EPD_CS, PIN_EPD_DC,
-                                                 PIN_EPD_RST, PIN_EPD_BUSY));
+#include <LittleFS.h>
 
 DisplayEngine::DisplayEngine(GameStateManager &gameState)
     : _gameState(gameState) {
-  _lastRendered.home = 255; // Force update
-  _lastRendered.away = 255;
+  _lastRendered.home = -1;
+  _lastRendered.away = -1;
+  _lastRendered.msRemaining = 0;
   _lastRendered.status = STOPPED;
-  _isBusy = false;
 }
 
 void DisplayEngine::begin() {
-  display.init(115200, true, 2,
-               false); // Serial diag, initial reset, retry, busy
-  // Initial Full Clear
-  display.setRotation(1); // Landscape
-  display.setTextColor(GxEPD_BLACK);
+  tft.init();
+  tft.setRotation(3); // Landscape (USB right usually)
+  tft.fillScreen(TFT_BLACK);
 
-  // Draw Boot Screen (QR Code placeholder)
-  display.setFullWindow();
-  display.firstPage();
-  do {
-    display.fillScreen(GxEPD_WHITE);
-    display.setCursor(10, 30);
-    display.setFont(&FreeSansBold9pt7b);
-    display.println("Scoreboard AP:");
-    display.println("192.168.4.1");
+  // Initialize Sprite
+  sprite.createSprite(320, 170); // Landscape WxH
+  sprite.setSwapBytes(true);
 
-    // QR Code box
-    display.drawRect(150, 10, 80, 80, GxEPD_BLACK);
-    display.setCursor(160, 50);
-    display.println("QR");
-  } while (display.nextPage());
-
-  delay(2000); // Show splash for 2s
+  // Initial Draw
+  drawScoreboard();
 }
 
 void DisplayEngine::tick() {
-  // Logic: Only update if GameState changed AND display is not busy.
-  // However, GxEPD2 handles busy wait mostly.
-
+  // Check for updates
   GameState current = _gameState.getState();
+  bool changed = false;
 
-  // Check if meaningful change happened
-  bool changed = (current.homeScore != _lastRendered.home) ||
-                 (current.awayScore != _lastRendered.away) ||
-                 (current.status != _lastRendered.status);
+  if (current.homeScore != _lastRendered.home)
+    changed = true;
+  if (current.awayScore != _lastRendered.away)
+    changed = true;
+
+  // Calculate current MS
+  int64_t currentMs = current.savedTimeRemainingMs;
+  if (current.status == RUNNING) {
+    currentMs -= (esp_timer_get_time() - current.lastStateChangeMicros) / 1000;
+  }
+  if (currentMs < 0)
+    currentMs = 0;
+
+  if (abs((int)(currentMs / 1000) - (int)(_lastRendered.msRemaining / 1000)) >
+      0)
+    changed = true;
+  if (current.status != _lastRendered.status)
+    changed = true;
 
   if (changed) {
-    // Decide Partial vs Full
-    // If Logic: Always partial for speed, unless periodic full refresh needed?
-    // E-ink constraint: Use partial for scores.
+    drawScoreboard();
 
-    Serial.println("Display: Updating...");
-    _drawScreen(true); // Partial
-
-    // Logic Update
+    // Update State
     _lastRendered.home = current.homeScore;
     _lastRendered.away = current.awayScore;
+    _lastRendered.msRemaining = currentMs;
     _lastRendered.status = current.status;
   }
 }
 
-void DisplayEngine::_drawScreen(bool partial) {
-  if (partial) {
-    display.setPartialWindow(0, 0, display.width(), display.height());
-  } else {
-    display.setFullWindow();
-  }
-
+void DisplayEngine::drawScoreboard() {
   GameState current = _gameState.getState();
+  int64_t currentMs = current.savedTimeRemainingMs;
+  if (current.status == RUNNING) {
+    currentMs -= (esp_timer_get_time() - current.lastStateChangeMicros) / 1000;
+  }
+  if (currentMs < 0)
+    currentMs = 0;
 
-  display.firstPage();
-  do {
-    display.fillScreen(GxEPD_WHITE);
+  // Clear Sprite
+  sprite.fillSprite(TFT_BLACK);
 
-    // Layout: Left (Home), Right (Away), Top Middle (Status)
-    // Scores
-    display.setFont(&FreeSansBold18pt7b);
-    display.setCursor(20, 80);
-    display.print(current.homeScore);
+  // --- HEADER ---
+  // sprite.setTextColor(TFT_ORANGE, TFT_BLACK);
+  // sprite.setTextDatum(TC_DATUM); // Top Center
+  // sprite.drawString("ANTIGRAVITY", 160, 5, 2);
 
-    display.setCursor(180, 80);
-    display.print(current.awayScore);
+  // --- LABELS (Top) ---
+  sprite.setTextColor(TFT_CYAN, TFT_BLACK);
+  sprite.setTextDatum(TC_DATUM); // Top Center
+  sprite.drawString("HOME", 80, 10, 4);
+  sprite.drawString("AWAY", 240, 10, 4);
 
-    // Labels
-    display.setFont(&FreeSansBold9pt7b);
-    display.setCursor(20, 30);
-    display.print("HOME");
+  // --- SCORES (Middle) ---
+  sprite.setTextColor(TFT_GREEN, TFT_BLACK);
+  sprite.setTextDatum(TC_DATUM);
+  sprite.drawNumber(current.homeScore, 80, 60, 7);
 
-    display.setCursor(180, 30);
-    display.print("AWAY");
+  // Divider
+  sprite.setTextColor(TFT_DARKGREY, TFT_BLACK);
+  sprite.drawString("-", 160, 60, 4);
 
-    // Status Center
-    display.setCursor(90, 110);
-    if (current.status == RUNNING) {
-      display.print("RUNNING");
-    } else if (current.status == PAUSED) {
-      display.print("PAUSED ");
-    } else {
-      display.print("READY  ");
-    }
+  // Away
+  sprite.setTextColor(TFT_RED, TFT_BLACK);
+  sprite.drawNumber(current.awayScore, 240, 60, 7);
 
-  } while (display.nextPage());
+  // --- TIMER (Bottom) ---
+  // Convert ms to MM:SS
+  int seconds = currentMs / 1000;
+  int m = seconds / 60;
+  int s = seconds % 60;
+  char timeStr[10];
+  sprintf(timeStr, "%02d:%02d", m, s);
+
+  // Status Color
+  uint16_t timerColor = TFT_WHITE;
+  if (current.status == RUNNING)
+    timerColor = TFT_WHITE;
+  else if (current.status == PAUSED)
+    timerColor = TFT_YELLOW;
+  else if (current.status == FINISHED)
+    timerColor = TFT_RED;
+
+  sprite.setTextColor(timerColor, TFT_BLACK);
+  sprite.setTextDatum(TC_DATUM);           // Top Center
+  sprite.drawString(timeStr, 160, 120, 7); // Font 7, Top Y=120 -> Bottom ~170
+
+  // Push to Display
+  sprite.pushSprite(0, 0);
+}
+
+void DisplayEngine::drawStatus(const char *status) {
+  // Optional overlay
 }

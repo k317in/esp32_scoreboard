@@ -15,9 +15,7 @@ void NetworkManager::begin() {
 
   // 2. Wi-Fi AP
   WiFi.mode(WIFI_AP);
-  WiFi.softAP("Scoreboard-WiFi",
-              ""); // Open network for ease of use, or add password if
-                   // requested. User said "Connect to ESP32 Wi-Fi AP".
+  WiFi.softAP("Scoreboard-WiFi", "");
   Serial.print("AP Started. IP: ");
   Serial.println(WiFi.softAPIP());
 
@@ -29,8 +27,12 @@ void NetworkManager::begin() {
   _server.addHandler(&_ws);
 
   // 4. Static Files
-  // Serve all files from root
   _server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+
+  // Captive Portal / Catch-All
+  _server.onNotFound([](AsyncWebServerRequest *request) {
+    request->redirect("http://192.168.4.1/");
+  });
 
   // 5. Start Server
   _server.begin();
@@ -59,10 +61,36 @@ void NetworkManager::_onEvent(AsyncWebSocket *server,
                               void *arg, uint8_t *data, size_t len) {
   if (type == WS_EVT_CONNECT) {
     Serial.printf("Client connected: %u\n", client->id());
-    // Send immediate state
-    client->text(_getStateJson());
+    _broadcastState(); // Send immediate sync
   } else if (type == WS_EVT_DATA) {
-    _handleWebSocketMessage(arg, data, len, client);
+    AwsFrameInfo *info = (AwsFrameInfo *)arg;
+    if (info->final && info->index == 0 && info->len == len &&
+        info->opcode == WS_TEXT) {
+
+      // Parse JSON
+      JsonDocument doc; // Dynamic or fixed? Stack is fine for small
+      DeserializationError error = deserializeJson(doc, data, len);
+      if (error) {
+        Serial.println("JSON Error");
+        return;
+      }
+
+      const char *cmd = doc["cmd"];
+      Serial.print("WS Command: ");
+      Serial.println(cmd);
+
+      if (strcmp(cmd, "home_plus") == 0)
+        _gameState.incrementHomeScore();
+      else if (strcmp(cmd, "away_plus") == 0)
+        _gameState.incrementAwayScore();
+      else if (strcmp(cmd, "toggle_pause") == 0) {
+        _gameState.toggleStartPause();
+      } else if (strcmp(cmd, "reset") == 0) {
+        _gameState.resetGame();
+      }
+
+      // Feedback handled by tick() -> broadcast
+    }
   }
 }
 
@@ -116,6 +144,23 @@ String NetworkManager::_getStateJson() {
 }
 
 void NetworkManager::_broadcastState() {
-  String json = _getStateJson();
-  _ws.textAll(json);
+  GameState state = _gameState.getState();
+
+  // Calculate current MS (same logic as DisplayEngine)
+  int64_t currentMs = state.savedTimeRemainingMs;
+  if (state.status == RUNNING) {
+    currentMs -= (esp_timer_get_time() - state.lastStateChangeMicros) / 1000;
+  }
+  if (currentMs < 0)
+    currentMs = 0;
+
+  JsonDocument doc;
+  doc["h"] = state.homeScore;
+  doc["a"] = state.awayScore;
+  doc["s"] = (int)state.status;
+  doc["t"] = (int)(currentMs / 1000); // Seconds for App.js
+
+  String output;
+  serializeJson(doc, output);
+  _ws.textAll(output);
 }

@@ -1,10 +1,12 @@
 #include "ButtonEngine.h"
 #include "DisplayEngine.h"
-#include "GameStateManager.h"
+#include "GameState.h"
 #include "NetworkManager.h"
 #include <Arduino.h>
+#include <ArduinoJson.h>
+#include <WiFi.h>
+#include <esp_wifi.h>
 
-// Globals
 GameStateManager gameState;
 ButtonEngine buttonEngine(gameState);
 NetworkManager networkManager(gameState);
@@ -15,11 +17,11 @@ void setup() {
   delay(1000);
   Serial.println("--- BOOTING ---");
 
-  // Heltec Vext Power Control (Crucial for Display/Sensors)
-  // Most Heltec boards use GPIO 21 to enable external power (Active LOW)
+  // Heltec Vision Master E213 Vext Power Control
+  // Fallback: GPIO 21 (Standard) Active LOW
   pinMode(21, OUTPUT);
   digitalWrite(21, LOW);
-  delay(100);
+  delay(500);
 
   Serial.println("Vext ON");
 
@@ -27,28 +29,26 @@ void setup() {
   gameState.begin();
   Serial.flush();
 
-  // Serial.println("Init Buttons...");
-  // buttonEngine.begin();
-  // Serial.flush();
+  Serial.println("Init Buttons (T-Display S3)...");
+  buttonEngine.begin();
+  Serial.flush();
 
   Serial.println("Init Network...");
   networkManager.begin();
   Serial.flush();
 
-  // Serial.println("Init Display (GxEPD2)...");
-  // displayEngine.begin();
-  // Serial.flush();
+  Serial.println("Init Display (TFT_eSPI)...");
+  displayEngine.begin();
+  Serial.flush();
 
   Serial.println("Setup Done");
 }
 
 void loop() {
-  // Heartbeat debug (Optional: Blink onboard LED if known, e.g. 18 or 35? using
-  // 21 might be bad if it's Vext) Just print for now or use standard
-  // LED_BUILTIN if defined buttonEngine.tick();
-  // buttonEngine.tick();
+  // Main Execution Loop
+  buttonEngine.tick();
   networkManager.tick();
-  // displayEngine.tick();
+  displayEngine.tick();
 
   static uint32_t lastPrint = 0;
   if (millis() - lastPrint > 5000) {
